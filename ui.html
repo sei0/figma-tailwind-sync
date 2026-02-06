@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, system-ui, sans-serif;
+      font-size: 13px;
+      color: #333;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    h2 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .desc { color: #666; margin-bottom: 16px; font-size: 12px; }
+
+    .mode-toggle {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 12px;
+      padding: 3px;
+      background: #18a0fb;
+      border-radius: 8px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 8px 12px;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.7);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .mode-btn:hover { color: white; }
+    .mode-btn.active {
+      background: white;
+      color: #18a0fb;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 16px;
+      padding: 4px;
+      background: #f5f5f5;
+      border-radius: 8px;
+    }
+    .tab {
+      flex: 1;
+      padding: 8px 12px;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #666;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab:hover { color: #333; }
+    .tab.active {
+      background: white;
+      color: #333;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .settings {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #e5e5e5;
+    }
+    .settings label { font-size: 12px; color: #666; }
+    .settings input {
+      width: 60px;
+      padding: 6px 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .settings input:disabled { background: #f5f5f5; color: #999; }
+
+    .action-btn {
+      margin-left: auto;
+      padding: 6px 12px;
+      background: transparent;
+      color: #666;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+      min-width: 70px;
+    }
+    .action-btn:hover:not(:disabled) { background: #f5f5f5; border-color: #ccc; }
+    .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .content-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .output-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .output-header span { font-size: 12px; color: #666; }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      padding: 8px 16px;
+      background: #18a0fb;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      min-width: 90px;
+    }
+    .btn-primary:hover:not(:disabled) { background: #0d8de5; }
+    .btn-primary:active:not(:disabled) { transform: scale(0.96); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary.success {
+      background: #0d7a3e;
+      animation: pulse 0.3s ease-out;
+    }
+
+    .btn-secondary {
+      padding: 8px 12px;
+      background: transparent;
+      color: #333;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .btn-secondary:hover { background: #f5f5f5; border-color: #ccc; }
+    .btn-secondary:active { transform: scale(0.96); }
+    .btn-secondary.success {
+      background: #e6f9ef;
+      border-color: #0d7a3e;
+      color: #0d7a3e;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    pre, textarea {
+      flex: 1;
+      background: #f5f5f5;
+      border: 1px solid #e5e5e5;
+      border-radius: 8px;
+      padding: 12px;
+      overflow: auto;
+      font-family: "SF Mono", Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    textarea {
+      resize: none;
+      outline: none;
+    }
+    textarea:focus {
+      border-color: #18a0fb;
+      box-shadow: 0 0 0 2px rgba(24, 160, 251, 0.15);
+    }
+    textarea::placeholder {
+      color: #999;
+    }
+
+    .loading-state, .empty-state {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #999;
+      font-size: 13px;
+    }
+    .empty-state p { margin-bottom: 4px; }
+    
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 2px solid #e5e5e5;
+      border-top-color: #18a0fb;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 12px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    #status {
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      display: none;
+      animation: slideIn 0.2s ease-out;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #status.success { display: block; background: #e6f9ef; color: #0d7a3e; }
+    #status.error { display: block; background: #fde8e8; color: #c53030; }
+
+    .import-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .import-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <h2 id="title">Figma to Tailwind CSS</h2>
+  <p class="desc" id="description">Export Variables & Text Styles to Tailwind v4 @theme format.</p>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active" data-mode="export">Export</button>
+    <button class="mode-btn" data-mode="import">Import</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-type="all">All</button>
+    <button class="tab" data-type="variables">Variables</button>
+    <button class="tab" data-type="text-styles">Text Styles</button>
+  </div>
+
+  <div class="settings">
+    <label for="baseSize">Base font size:</label>
+    <input type="number" id="baseSize" value="16" min="1" max="32" />
+    <span>px</span>
+    <button class="action-btn" id="actionBtn">Re-export</button>
+  </div>
+
+  <!-- Export Mode Views -->
+  <div id="exportViews">
+    <div class="loading-state" id="loadingState">
+      <div>
+        <div class="spinner"></div>
+        <p id="loadingText">Extracting...</p>
+      </div>
+    </div>
+
+    <div class="content-panel" id="outputContainer" style="display: none;">
+      <div class="output-header">
+        <span id="styleCount"></span>
+        <div class="btn-group">
+          <button class="btn-secondary" id="downloadBtn">Download</button>
+          <button class="btn-primary" id="copyBtn">Copy</button>
+        </div>
+      </div>
+      <pre id="output"></pre>
+    </div>
+
+    <div class="empty-state" id="emptyState" style="display: none;">
+      <div>
+        <p id="emptyText">No styles found.</p>
+        <small id="emptyHint">Create styles in Figma first.</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Mode Views -->
+  <div id="importViews" class="hidden">
+    <div class="import-container" id="importContainer">
+      <textarea id="importInput" placeholder="Paste your Tailwind v4 @theme CSS here...
+
+Example:
+@theme {
+  --color-primary: oklch(60% 0.15 250);
+  --spacing-4: 1rem;
+  --text-body-14-regular: 0.875rem;
+  --text-body-14-regular--line-height: 1.25rem;
+  --text-body-14-regular--font-weight: 400;
+}"></textarea>
+      <div class="import-actions">
+        <button class="btn-primary" id="importBtn">Import to Figma</button>
+      </div>
+    </div>
+
+    <div class="loading-state hidden" id="importLoadingState">
+      <div>
+        <div class="spinner"></div>
+        <p id="importLoadingText">Importing...</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="status"></div>
+
+  <script>
+    // DOM Elements
+    const titleEl = document.getElementById("title");
+    const descEl = document.getElementById("description");
+    const baseSizeInput = document.getElementById("baseSize");
+    const actionBtn = document.getElementById("actionBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const outputEl = document.getElementById("output");
+    const outputContainer = document.getElementById("outputContainer");
+    const loadingState = document.getElementById("loadingState");
+    const loadingText = document.getElementById("loadingText");
+    const emptyState = document.getElementById("emptyState");
+    const emptyText = document.getElementById("emptyText");
+    const emptyHint = document.getElementById("emptyHint");
+    const styleCountEl = document.getElementById("styleCount");
+    const statusEl = document.getElementById("status");
+    const tabs = document.querySelectorAll(".tab");
+    const modeBtns = document.querySelectorAll(".mode-btn");
+    
+    // Import elements
+    const exportViews = document.getElementById("exportViews");
+    const importViews = document.getElementById("importViews");
+    const importInput = document.getElementById("importInput");
+    const importBtn = document.getElementById("importBtn");
+    const importContainer = document.getElementById("importContainer");
+    const importLoadingState = document.getElementById("importLoadingState");
+    const importLoadingText = document.getElementById("importLoadingText");
+
+    // State
+    let isProcessing = false;
+    let currentType = "all";
+    let currentMode = "export";
+
+    // Mode toggle
+    modeBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        modeBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentMode = btn.dataset.mode;
+        updateModeUI();
+      });
+    });
+
+    function updateModeUI() {
+      if (currentMode === "export") {
+        titleEl.textContent = "Figma to Tailwind CSS";
+        descEl.textContent = "Export Variables & Text Styles to Tailwind v4 @theme format.";
+        actionBtn.textContent = "Re-export";
+        exportViews.classList.remove("hidden");
+        importViews.classList.add("hidden");
+      } else {
+        titleEl.textContent = "Tailwind CSS to Figma";
+        descEl.textContent = "Import @theme CSS to create Figma Variables & Text Styles.";
+        actionBtn.textContent = "Clear";
+        exportViews.classList.add("hidden");
+        importViews.classList.remove("hidden");
+        importContainer.classList.remove("hidden");
+        importLoadingState.classList.add("hidden");
+      }
+      statusEl.className = "";
+    }
+
+    // Tabs
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentType = tab.dataset.type;
+        if (currentMode === "export") {
+          runExport();
+        }
+      });
+    });
+
+    // Export functions
+    function setProcessing(loading, mode) {
+      isProcessing = loading;
+      actionBtn.disabled = loading;
+      baseSizeInput.disabled = loading;
+      importBtn.disabled = loading;
+      
+      if (mode === "export") {
+        actionBtn.textContent = loading ? "..." : "Re-export";
+        if (loading) {
+          const text = currentType === "variables" ? "Extracting variables..." 
+            : currentType === "text-styles" ? "Extracting text styles..."
+            : "Extracting all...";
+          loadingText.textContent = text;
+          loadingState.style.display = "flex";
+          outputContainer.style.display = "none";
+          emptyState.style.display = "none";
+        }
+      } else {
+        if (loading) {
+          const text = currentType === "variables" ? "Importing variables..." 
+            : currentType === "text-styles" ? "Importing text styles..."
+            : "Importing all...";
+          importLoadingText.textContent = text;
+          importContainer.classList.add("hidden");
+          importLoadingState.classList.remove("hidden");
+        } else {
+          importContainer.classList.remove("hidden");
+          importLoadingState.classList.add("hidden");
+        }
+      }
+    }
+
+    function runExport() {
+      if (isProcessing) return;
+      setProcessing(true, "export");
+      const baseFontSize = parseInt(baseSizeInput.value, 10) || 16;
+      parent.postMessage({ 
+        pluginMessage: { 
+          type: "export", 
+          baseFontSize,
+          exportType: currentType
+        } 
+      }, "*");
+    }
+
+    function runImport() {
+      if (isProcessing) return;
+      const css = importInput.value.trim();
+      if (!css) {
+        showStatus("error", "Please paste CSS to import");
+        return;
+      }
+      setProcessing(true, "import");
+      const baseFontSize = parseInt(baseSizeInput.value, 10) || 16;
+      parent.postMessage({ 
+        pluginMessage: { 
+          type: "import", 
+          css,
+          baseFontSize,
+          importType: currentType
+        } 
+      }, "*");
+    }
+
+    // Action button (Re-export or Clear)
+    actionBtn.addEventListener("click", () => {
+      if (currentMode === "export") {
+        runExport();
+      } else {
+        importInput.value = "";
+        statusEl.className = "";
+      }
+    });
+
+    // Import button
+    importBtn.addEventListener("click", runImport);
+
+    // Copy button
+    copyBtn.addEventListener("click", () => {
+      const text = outputEl.textContent;
+      
+      const copyFallback = () => {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+      };
+
+      const showSuccess = () => {
+        copyBtn.textContent = "Copied!";
+        copyBtn.classList.add("success");
+        setTimeout(() => {
+          copyBtn.textContent = "Copy";
+          copyBtn.classList.remove("success");
+        }, 2000);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(showSuccess).catch(() => {
+          copyFallback();
+          showSuccess();
+        });
+      } else {
+        copyFallback();
+        showSuccess();
+      }
+    });
+
+    // Download button
+    downloadBtn.addEventListener("click", () => {
+      const filename = currentType === "variables" ? "variables.css"
+        : currentType === "text-styles" ? "typography.css"
+        : "design-tokens.css";
+      const blob = new Blob([outputEl.textContent], { type: "text/css" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function showStatus(type, message) {
+      statusEl.className = type;
+      statusEl.textContent = message;
+      setTimeout(() => {
+        statusEl.className = "";
+      }, 5000);
+    }
+
+    // Message handler
+    window.addEventListener("message", (event) => {
+      const msg = event.data.pluginMessage;
+      if (!msg) return;
+
+      setProcessing(false, currentMode);
+
+      // Export messages
+      if (msg.type === "export-complete") {
+        outputEl.textContent = msg.css;
+        const label = msg.exportType === "variables" ? "variables"
+          : msg.exportType === "text-styles" ? "text styles"
+          : "tokens";
+        styleCountEl.textContent = `${msg.styleCount} ${label} exported`;
+        loadingState.style.display = "none";
+        outputContainer.style.display = "flex";
+        emptyState.style.display = "none";
+        showStatus("success", "Export complete");
+      } else if (msg.type === "no-styles" || msg.type === "no-variables") {
+        loadingState.style.display = "none";
+        outputContainer.style.display = "none";
+        emptyState.style.display = "flex";
+        
+        if (msg.type === "no-variables") {
+          emptyText.textContent = "No variables found.";
+          emptyHint.textContent = "Create variables in Figma first.";
+        } else {
+          emptyText.textContent = "No text styles found.";
+          emptyHint.textContent = "Create text styles in Figma first.";
+        }
+      }
+
+      // Import messages
+      if (msg.type === "import-complete") {
+        const label = msg.importType === "variables" ? "variables"
+          : msg.importType === "text-styles" ? "text styles"
+          : "items";
+        let message = `Created ${msg.created} ${label}`;
+        if (msg.failed > 0) {
+          message += `, ${msg.failed} failed`;
+        }
+        showStatus("success", message);
+        
+        if (msg.errors && msg.errors.length > 0) {
+          console.log("Import errors:", msg.errors);
+        }
+      } else if (msg.type === "import-error") {
+        showStatus("error", msg.message || "Import failed");
+      }
+    });
+  </script>
+</body>
+</html>
